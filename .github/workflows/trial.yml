@@ -1,0 +1,36 @@
+# Compares BharatStock's free plan with your Screener.in file. Run it by hand: Actions -> trial -> Run workflow.
+# Needs one secret: BHARATSTOCK_API_KEY. The report appears on the run's page. Publishes nothing.
+name: trial
+on:
+  workflow_dispatch:
+    inputs:
+      budget: { description: "Most requests to use (the free plan allows about 40 a day)", default: "36" }
+permissions: { contents: read }
+concurrency: { group: trial }
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: 018sachu/pump-dump-scanner
+          path: scanner-repo
+          token: ${{ secrets.SCANNER_TOKEN || github.token }} # SCANNER_TOKEN is only needed if the scanner becomes private
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: pip install -r requirements.txt
+      - uses: actions/cache@v4 # keeps what was fetched, so a second run continues instead of starting again
+        with: { path: work/bharat, key: "bharat-${{ github.run_id }}", restore-keys: bharat- }
+      - name: Fetch
+        env:
+          BHARATSTOCK_API_KEY: ${{ secrets.BHARATSTOCK_API_KEY }}
+          BUDGET: ${{ inputs.budget }}
+        run: python bharat.py trial --scanner scanner-repo --budget "$BUDGET"
+      - name: Compare
+        run: python compare.py --scanner scanner-repo && cat work/comparison.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: { name: comparison, path: "work/comparison.*", retention-days: 14 }

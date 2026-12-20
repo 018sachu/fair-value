@@ -1,0 +1,6 @@
+import {readFileSync} from "node:fs";import * as M from "./site/js/model.js";
+const d=JSON.parse(readFileSync("site/api/v1/values.json")),S=d.settings,o=d.rows.map(r=>({...Object.fromEntries(d.columns.map((c,i)=>[c,r[i]])),rf:S.bond_yield_pct,erp:S.equity_premium_pct,gt:S.terminal_growth_pct}));
+for(const s of ["INFY","HDFCBANK","RELIANCE","TCS","ITC","SBIN","MARUTI","TATASTEEL","ASIANPAINT","BAJFINANCE","M&M"]){const v=o.find(x=>x.s===s),R=M.value(v);console.log(s,v.price,"fv",Math.round(v.fv),v.verdict,"g",v.g,"pe",v.pe,"ppe",v.ppe,"ppb",v.ppb,R.rows.map(r=>r.id+":"+(r.base?Math.round(r.base):"-")).join(" "),"imp",M.implied(v)?.toFixed(1))}
+for(const [n,f] of [["large 20000+",x=>x.mcap>20000],["1000-20000",x=>x.mcap>1000&&x.mcap<=20000],["small",x=>x.mcap<=1000]]){const b=o.filter(x=>f(x)&&x.fv),c={};b.forEach(x=>c[x.verdict]=(c[x.verdict]||0)+1);const g=b.map(x=>x.price/x.fv).sort((a,b)=>a-b);console.log(n,c,"median price/fv",g[g.length>>1].toFixed(2));
+const parts={};for(const x of b)for(const r of M.value(x).used)(parts[r.id]??=[]).push(x.price/r.base);console.log("  by model",Object.entries(parts).map(([k,a])=>k+" "+a.sort((p,q)=>p-q)[a.length>>1].toFixed(2)).join(", "))}
+console.log(o.filter(x=>x.listed).sort((a,b)=>a.price/a.fv-b.price/b.fv).slice(0,20).map(x=>x.s+" "+(x.price/x.fv).toFixed(2)).join(", "));

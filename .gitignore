@@ -1,0 +1,8 @@
+work/
+site/api/
+scanner-repo/
+node_modules/
+__pycache__/
+.pytest_cache/
+# company figures stay out of the repo unless their licence allows it
+inputs/*.csv

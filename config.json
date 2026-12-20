@@ -1,0 +1,23 @@
+{
+  "_about": "Fair value settings. Keys starting with _ are comments.",
+  "_bond_yield_pct": "India 10-year government bond yield. Update about once a month.",
+  "bond_yield_pct": 7.2,
+  "_equity_premium_pct": "Extra yearly return shareholders want over the bond.",
+  "equity_premium_pct": 5,
+  "_terminal_growth_pct": "Growth assumed after year 15.",
+  "terminal_growth_pct": 6,
+  "_growth_cap_pct": "Highest profit growth assumed for the next 5 years.",
+  "growth_cap_pct": 18,
+  "_economy_growth_pct": "India's long-run growth before inflation is taken out. Company growth is averaged with it.",
+  "economy_growth_pct": 10,
+  "_multiple_cap": "Past and peer multiples above these are cut back to them.",
+  "pe_cap": 60, "pb_cap": 10,
+  "_min_peers": "Peer multiples use the max_peers companies closest in size in the same industry; the wider group if there are fewer than min_peers.",
+  "min_peers": 4, "max_peers": 6,
+  "_list_min_mcap_cr": "Smallest market cap in the home-page ranking (Rs crore).",
+  "list_min_mcap_cr": 1000,
+  "_stale_days": "Leave out stocks that haven't traded for this many days.",
+  "stale_days": 10,
+  "_jump_pct": "If a fair value moves more than this in a day while the company figures are unchanged, yesterday's is kept.",
+  "jump_pct": 25
+}
