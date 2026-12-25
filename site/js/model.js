@@ -58,6 +58,16 @@ const shift = (v, k) => {
   return { ...v, g: v.g + 3 * k, roe: ok(v.roe) ? v.roe + 3 * k : v.roe, rf: v.rf - k, pe: m(v.pe), ppe: m(v.ppe), pb: m(v.pb), ppb: m(v.ppb) };
 };
 
+/** Figures that can't be right: earnings or book value out of all proportion to the price, or to each other.
+ *  Usually stale results (before a collapse), a share count mix-up or a one-off gain. No verdict is given. */
+export function implausible(v) {
+  const why = [];
+  if (pos(v.price) && pos(v.eps) && v.price / v.eps < 5) why.push(`a P/E of ${(v.price / v.eps).toFixed(1)}, meaning it would earn back its whole price in under 5 years`);
+  if (pos(v.price) && pos(v.bv) && v.price / v.bv < 0.2) why.push(`a book value ${(v.bv / v.price).toFixed(0)} times the price`);
+  if (pos(v.eps) && pos(v.bv) && pos(v.roe)) { const z = v.eps / v.bv * 100 / v.roe; if (z > 3 || z < 0.33) why.push("earnings, book value and return on equity that don't fit together"); }
+  return why;
+}
+
 /** All models, the blend, and the cautious / optimistic cases. A verdict needs 2+ models including a P/E or P/B one. */
 export function value(v, w = weights(v)) {
   const lo = shift(v, -1), hi = shift(v, 1);
@@ -65,8 +75,10 @@ export function value(v, w = weights(v)) {
   const used = rows.filter(r => ok(r.base) && r.w > 0);
   const blend = k => { const u = used.filter(r => ok(r[k])), t = u.reduce((a, r) => a + r.w, 0); return t ? u.reduce((a, r) => a + r[k] * r.w, 0) / t : null; };
   const base = blend("base"), vals = used.map(r => r.base);
-  const can = pos(base) && pos(v.price) && used.length >= 2 && used.some(r => MULTIPLES.includes(r.id));
-  return { rows, used, base, low: blend("low"), high: blend("high"), can, spread: vals.length ? Math.max(...vals) / Math.min(...vals) : null, verdict: can ? verdict(v.price, base) : "none", gap: can ? v.price / base - 1 : null };
+  const odd = implausible(v);
+  if (pos(base) && pos(v.price) && base > 3 * v.price) odd.push(`a fair value more than 3 times the price, which real companies rarely reach`);
+  const can = !odd.length && pos(base) && pos(v.price) && used.length >= 2 && used.some(r => MULTIPLES.includes(r.id));
+  return { odd, rows, used, base, low: blend("low"), high: blend("high"), can, spread: vals.length ? Math.max(...vals) / Math.min(...vals) : null, verdict: can ? verdict(v.price, base) : "none", gap: can ? v.price / base - 1 : null };
 }
 export const verdict = (p, b) => p < b * 0.85 ? "under" : p > b * 1.15 ? "over" : "fair";
 
@@ -86,6 +98,7 @@ export function implied(v) {
 /** Reasons to trust a result less. */
 export function cautions(v, R) {
   const c = [];
+  if (R.odd?.length) c.push(`The company figures look wrong: ${R.odd.join("; ")}. They may be old, or include a one-off gain, so no verdict is given.`);
   if (v.hold) c.push("This is a holding or investment company. Its worth lies in what it owns, which these models don't see.");
   if (R.can && R.spread > 2.5) c.push(`The models disagree widely: the highest is ${R.spread.toFixed(1)} times the lowest.`);
   if (R.can && R.verdict !== "fair" && R.low < v.price && R.high > v.price) c.push("The price sits inside the cautious to optimistic range, so modest changes could alter the verdict.");

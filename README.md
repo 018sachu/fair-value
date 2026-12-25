@@ -23,7 +23,8 @@ read from `BHARATSTOCK_API_KEY` and never saved.
 
 1. **Trial (free plan):** add the secret `BHARATSTOCK_API_KEY`, then Actions -> trial -> Run workflow. About 36 requests:
    headline figures for 300 companies of all sizes and statements for about 30. The report is on the run's page.
-   Run it again on later days to add more statements. The free plan has about a year of history, so growth mostly can't be checked.
+   It shows totals only, because anyone can open a run in a public repository. For the company-by-company list, run
+   `bharat.py trial` and `compare.py` on your own computer. The free plan has about a year of history, so growth mostly can't be checked.
 2. **Full load (paid plan):** `python bharat.py full --scanner ../pump-dump-scanner --budget 480`, repeated daily until it says
    everything is fetched; `--min-mcap 1000` does the larger companies first. Then use `work/bharat.csv` as the figures.
    Statements are re-read about every 80 days, or sooner when a company's EPS changes.

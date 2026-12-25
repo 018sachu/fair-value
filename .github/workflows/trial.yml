@@ -1,5 +1,6 @@
 # Compares BharatStock's free plan with your Screener.in file. Run it by hand: Actions -> trial -> Run workflow.
-# Needs one secret: BHARATSTOCK_API_KEY. The report appears on the run's page. Publishes nothing.
+# Needs one secret: BHARATSTOCK_API_KEY. 
+# The repository is public, so the report has totals only: no company names or figures, and nothing fetched is kept.
 name: trial
 on:
   workflow_dispatch:
@@ -23,14 +24,10 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: "22" }
       - run: pip install -r requirements.txt
-      - uses: actions/cache@v4 # keeps what was fetched, so a second run continues instead of starting again
-        with: { path: work/bharat, key: "bharat-${{ github.run_id }}", restore-keys: bharat- }
       - name: Fetch
         env:
           BHARATSTOCK_API_KEY: ${{ secrets.BHARATSTOCK_API_KEY }}
           BUDGET: ${{ inputs.budget }}
         run: python bharat.py trial --scanner scanner-repo --budget "$BUDGET"
       - name: Compare
-        run: python compare.py --scanner scanner-repo && cat work/comparison.md >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
-        with: { name: comparison, path: "work/comparison.*", retention-days: 14 }
+        run: python compare.py --scanner scanner-repo --totals-only && cat work/comparison.md >> "$GITHUB_STEP_SUMMARY"

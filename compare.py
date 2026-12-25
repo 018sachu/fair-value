@@ -36,6 +36,7 @@ def main():
     ap.add_argument("--scanner", default="../pump-dump-scanner")
     ap.add_argument("--screener")
     ap.add_argument("--bharat", default="work/bharat.csv")
+    ap.add_argument("--totals-only", action="store_true", help="no company names or figures anywhere: for runs other people can open")
     a = ap.parse_args()
     scr = a.screener or str(Path(a.scanner) / "inputs" / "fundamentals.csv")
     S, B = (figures(pd.read_csv(p, dtype={"ISIN Code": str})) for p in (scr, ROOT / a.bharat))
@@ -43,7 +44,7 @@ def main():
     if m.empty:
         sys.exit("No company appears in both files.")
     band = pd.cut(m["mcap_s"], [0, 1000, 20000, 1e12], labels=["Small", "Medium", "Large"])
-    L = [f"# BharatStock against your Screener.in file", "", f"{len(m)} companies in both. For private checking; don't publish this.", "",
+    L = [f"# BharatStock against your Screener.in file", "", f"{len(m)} companies in both. " + ("Totals only; run it on your own computer to see which companies differ." if a.totals_only else "For private checking; don't publish this."), "",
          "| Figure | Companies with both | Close enough | Missing in BharatStock | Small | Medium | Large |", "|---|---|---|---|---|---|---|"]
     score = {}
     for label, k, pct in LOOK:
@@ -67,16 +68,17 @@ def main():
         L += ["", f"**Verdicts:** {same} of {len(both)} are the same ({same / len(both):.0%}); {flip} swing from undervalued to overvalued or back. "
               "The free plan has about a year of history, so growth is often missing there and some differences come from that."]
     worst = m[(m["eps_ok"] == False) | (m["bv_ok"] == False)].sort_values("mcap_s", ascending=False).head(25)  # noqa: E712
-    if len(worst):
+    if len(worst) and not a.totals_only:
         f = lambda x: "–" if pd.isna(x) else f"{x:,.2f}"
         L += ["", "## Largest companies where EPS or book value differs", "", "| Company | EPS BharatStock | EPS Screener | Book BharatStock | Book Screener |", "|---|---|---|---|---|"]
         L += [f"| {str(r.name_s).replace('|', ' ')} | {f(r.eps_b)} | {f(r.eps_s)} | {f(r.bv_b)} | {f(r.bv_s)} |" for r in worst.itertuples()]
     good = [score.get(k) for k in ("eps", "bv")]
     L += ["", "**Reading it:** " + ("EPS and book value agree for at least 90% of companies, so it looks safe to move on to a paid month." if all(x is not None and x >= .9 for x in good)
-          else "EPS or book value agrees for fewer than 90% of companies. Look at the list before paying: a consolidated/standalone mix or unadjusted splits are the usual causes.")]
+          else "EPS or book value agrees for fewer than 90% of companies. Look at which companies differ before paying: a consolidated/standalone mix or unadjusted splits are the usual causes.")]
     (ROOT / "work").mkdir(exist_ok=True)
     (ROOT / "work" / "comparison.md").write_text("\n".join(L) + "\n")
-    m.drop(columns=["name_b", "mcap_b"]).to_csv(ROOT / "work" / "comparison.csv", index=False)
+    if not a.totals_only:
+        m.drop(columns=["name_b", "mcap_b"]).to_csv(ROOT / "work" / "comparison.csv", index=False)
     print("\n".join(L))
 
 

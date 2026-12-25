@@ -77,7 +77,7 @@ function stock(x0) {
       if (ok(v.roe)) why.push(`It usually earns ${pc(v.roe)} on shareholders' money${v.p3 !== null && ok(v.p3) ? `, and profit has ${v.p3 >= 0 ? "grown" : "shrunk"} ${pc(Math.abs(v.p3))} a year over 3 years` : ""}.`);
       if (ok(R.low)) why.push(R.low >= v.price ? "Even the cautious case comes out above the price." : `In the cautious case it is worth ${pc((1 - R.low / v.price) * 100)} less than the price.`);
     }
-    const W = cautions(v, R); if (["CRITICAL", "HIGH"].includes(v.risk)) W.unshift(`The Pump & Dump Scanner rates this stock ${v.risk.toLowerCase()} risk today.`);
+    const W = cautions(v, R); if (R.odd.length) why.length = 0; if (["CRITICAL", "HIGH"].includes(v.risk)) W.unshift(`The Pump & Dump Scanner rates this stock ${v.risk.toLowerCase()} risk today.`);
     if (v.held && !edited) W.push("Today's inputs moved unusually, so yesterday's multiples are used.");
     $("res").innerHTML = `<section class="card verdict"><div><div class="title"><h1>${esc(v.n)}</h1><span class="muted">${esc(v.s)}</span></div><div style="margin-top:12px">${can ? lvl(R.verdict, R.gap) : lvl("none")}${edited ? ' <span class="badge">Your figures</span>' : ""}</div>
     <div class="meta"><span>Price ${inr(v.price || 0)}</span>${can ? `<span>${Math.abs(R.gap) < .01 ? "About level with" : pc(Math.abs(R.gap) * 100) + (R.gap < 0 ? " below" : " above")} fair value</span>` : "<span>Not enough usable figures for a verdict</span>"}<span>Market cap ${cr(v.mcap)}</span><span>${day(D.date)}</span><span>${esc(v.industry)}</span></div></div>

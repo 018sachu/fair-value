@@ -11,3 +11,5 @@ test("no verdict without a market multiple or for losses", () => {
 test("risky or odd companies stay out of the ranking", () => {
   const ok = { ...base, bv: 40, roe: 18, p3: 10, cfo: 1, gf: true }, R = value(ok); assert.ok(listed(ok, R, 1000));
   for (const bad of [{ risk: "HIGH" }, { hold: true }, { mcap: 10 }, { p3: 90 }, { cfo: 0.1 }]) { const v = { ...ok, ...bad }; assert.ok(!listed(v, value(v), 1000)); assert.ok(bad.risk || cautions(v, value(v)).length); } });
+test("impossible figures get no verdict", () => {
+  for (const bad of [{ eps: 25 }, { bv: 900 }, { roe: 2 }]) assert.equal(value({ ...base, ...bad }).verdict, "none"); });
